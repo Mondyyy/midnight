@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title>Midnight</title>
+  <meta name="robots" content="noindex, nofollow">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+
+  <style>
+    body { font-family: system-ui,sans-serif; background:#0f0f0f; color:#eaeaea; max-width:800px; margin:40px auto; padding:20px; }
+    textarea,input,button{width:100%;margin-top:10px;padding:10px;font-size:16px;}
+    textarea{height:300px;}
+  </style>
+</head>
+<body>
+<h1>Midnight</h1>
+
+<input type="password" id="key" placeholder="Šifrovací heslo">
+<button onclick="unlock()">Odemknout</button>
+
+<textarea id="text" style="display:none;" placeholder="Pište sem..."></textarea>
+<button onclick="save()" style="display:none;" id="saveBtn">💾 Uložit</button>
+
+<script>
+  async function unlock() {
+    const key = document.getElementById('key').value;
+    // načti blob ze serveru
+    const res = await fetch('/.netlify/functions/blob');
+    const encrypted = await res.text();
+
+    if(encrypted){
+      try{
+        const bytes = CryptoJS.AES.decrypt(encrypted, key);
+        const text = bytes.toString(CryptoJS.enc.Utf8);
+        if(!text) throw new Error();
+        document.getElementById('text').value = text;
+      } catch(e){
+        alert('Špatné šifrovací heslo!');
+        return;
+      }
+    }
+
+    document.getElementById('text').style.display = 'block';
+    document.getElementById('saveBtn').style.display = 'block';
+  }
+
+  async function save(){
+    const key = document.getElementById('key').value;
+    const text = document.getElementById('text').value;
+    const encrypted = CryptoJS.AES.encrypt(text, key).toString();
+
+    await fetch('/.netlify/functions/blob', {
+      method: 'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ encrypted })
+    });
+
+    alert('Uloženo!');
+  }
+</script>
+</body>
+</html>
